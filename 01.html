@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>極光防線：未來科幻塔防 (Aurora Defense)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Orbitron & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Tone.js for Sound Effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0f19;
+            user-select: none;
+        }
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        .neon-glow-blue {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+        }
+        .neon-glow-cyan {
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.5);
+        }
+        .neon-glow-red {
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.5);
+        }
+        .neon-glow-purple {
+            box-shadow: 0 0 15px rgba(168, 85, 247, 0.5);
+        }
+        /* Grid Canvas Styling Overlay */
+        #gameCanvas {
+            image-rendering: pixelated;
+        }
+    </style>
+</head>
+<body class="text-slate-100 flex flex-col min-h-screen">
+
+    <!-- Top Navigation Bar -->
+    <header class="border-b border-slate-800 bg-slate-950 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center space-x-3">
+            <div class="p-2 bg-cyan-500/10 rounded-lg border border-cyan-500/30 text-cyan-400">
+                <i class="fa-solid fa-shield-halved text-2xl animate-pulse"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold font-orbitron tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">
+                    AURORA DEFENSE
+                </h1>
+                <p class="text-xs text-slate-400">極光防線 · 未來科技塔防</p>
+            </div>
+        </div>
+
+        <!-- Realtime Status Dashboards -->
+        <div class="flex items-center gap-6">
+            <div class="flex items-center space-x-2 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800">
+                <i class="fa-solid fa-heart text-red-500"></i>
+                <span class="text-xs text-slate-400">生命:</span>
+                <span id="statLives" class="font-orbitron text-red-400 font-bold text-sm">20</span>
+            </div>
+            <div class="flex items-center space-x-2 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800">
+                <i class="fa-solid fa-coins text-amber-500"></i>
+                <span class="text-xs text-slate-400">能量幣:</span>
+                <span id="statGold" class="font-orbitron text-amber-400 font-bold text-sm">350</span>
+            </div>
+            <div class="flex items-center space-x-2 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800">
+                <i class="fa-solid fa-skull text-rose-400"></i>
+                <span class="text-xs text-slate-400">波次:</span>
+                <span id="statWave" class="font-orbitron text-rose-400 font-bold text-sm">0/15</span>
+            </div>
+            <div class="flex items-center space-x-2 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800">
+                <i class="fa-solid fa-star text-yellow-400"></i>
+                <span class="text-xs text-slate-400">分數:</span>
+                <span id="statScore" class="font-orbitron text-yellow-400 font-bold text-sm">0</span>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- Audio Toggle Button -->
+            <button id="btnSound" class="p-2.5 rounded-lg border border-slate-800 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-cyan-400 transition" title="開關聲音">
+                <i id="soundIcon" class="fa-solid fa-volume-high"></i>
+            </button>
+            <!-- Guide Button -->
+            <button id="btnGuide" class="px-3 py-2 text-sm rounded-lg border border-slate-800 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white transition">
+                <i class="fa-regular fa-circle-question mr-1"></i> 玩法指南
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area Grid -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Column left & center: Game Canvas view (Col Span 8) -->
+        <div class="lg:col-span-8 flex flex-col gap-4">
+            <!-- Canvas Container -->
+            <div class="relative bg-slate-950 rounded-xl border border-slate-800 overflow-hidden shadow-2xl">
+                <!-- Overlay Game Screen Alerts (Game Over, Start, Victory) -->
+                <div id="overlayScreen" class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6 z-10 hidden">
+                    <div id="overlayContent" class="max-w-md">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+
+                <!-- Live Notification toast inside canvas -->
+                <div id="toastNotification" class="absolute top-4 left-1/2 transform -translate-x-1/2 px-4 py-2 bg-slate-900/90 border border-slate-700/50 rounded-lg text-sm text-cyan-400 font-medium z-10 opacity-0 transition-opacity duration-300 pointer-events-none">
+                    提示訊息放置處
+                </div>
+
+                <!-- Canvas Wrapper to keep aspect ratio or centered rendering -->
+                <div class="w-full flex justify-center bg-slate-950">
+                    <canvas id="gameCanvas" width="800" height="480" class="max-w-full block"></canvas>
+                </div>
+            </div>
+
+            <!-- Controller Panel beneath the Canvas -->
+            <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center space-x-3">
+                    <button id="btnStartWave" class="px-6 py-3 rounded-lg font-orbitron font-bold tracking-wider text-slate-950 bg-gradient-to-r from-emerald-400 to-green-500 hover:from-emerald-300 hover:to-green-400 transition transform hover:scale-105 active:scale-95 shadow-lg shadow-green-950/20">
+                        <i class="fa-solid fa-play mr-2"></i> 開始波次
+                    </button>
+                    <button id="btnAutoWave" class="px-4 py-3 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300 transition text-sm flex items-center space-x-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-slate-500" id="autoWaveIndicator"></span>
+                        <span>自動下一波</span>
+                    </button>
+                    <button id="btnSpeed" class="px-4 py-3 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300 transition text-sm font-orbitron">
+                        速度: <span id="speedMultiplier" class="text-cyan-400 font-bold">1x</span>
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-slate-500">下一波敵人：</span>
+                    <div id="nextEnemyPreview" class="flex items-center space-x-2 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800">
+                        <span class="text-xs text-slate-400" id="nextWaveType">等待開始</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Column right: Tower Shop & Detail Info Panel (Col Span 4) -->
+        <div class="lg:col-span-4 flex flex-col gap-6">
+            <!-- Tower Shop Panel -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl">
+                <h2 class="text-sm font-bold font-orbitron text-slate-400 tracking-wider mb-4 border-b border-slate-800 pb-2 flex justify-between items-center">
+                    <span>武裝中心 / TOWER SHOP</span>
+                    <span class="text-[10px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded">點擊選擇建造</span>
+                </h2>
+
+                <div class="grid grid-cols-2 gap-3" id="shopGrid">
+                    <!-- Gun Tower Button -->
+                    <button id="shop-gatling" class="shop-btn flex flex-col text-left p-3 rounded-lg border border-slate-800 bg-slate-950 hover:border-emerald-500/50 hover:bg-emerald-950/10 transition group relative" data-type="gatling">
+                        <span class="absolute top-2 right-2 text-xs font-bold text-amber-400 flex items-center">
+                            <i class="fa-solid fa-coins mr-1 text-[10px]"></i>100
+                        </span>
+                        <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center border border-emerald-500/30 mb-2 group-hover:scale-105 transition">
+                            <i class="fa-solid fa-gun"></i>
+                        </div>
+                        <span class="text-sm font-bold group-hover:text-emerald-400 transition">機槍炮塔</span>
+                        <span class="text-[10px] text-slate-500 mt-1 line-clamp-1">高速射擊、單體打擊</span>
+                    </button>
+
+                    <!-- Heavy Cannon Tower -->
+                    <button id="shop-cannon" class="shop-btn flex flex-col text-left p-3 rounded-lg border border-slate-800 bg-slate-950 hover:border-rose-500/50 hover:bg-rose-950/10 transition group relative" data-type="cannon">
+                        <span class="absolute top-2 right-2 text-xs font-bold text-amber-400 flex items-center">
+                            <i class="fa-solid fa-coins mr-1 text-[10px]"></i>175
+                        </span>
+                        <div class="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-400 flex items-center justify-center border border-rose-500/30 mb-2 group-hover:scale-105 transition">
+                            <i class="fa-solid fa-burst"></i>
+                        </div>
+                        <span class="text-sm font-bold group-hover:text-rose-400 transition">電漿重炮</span>
+                        <span class="text-[10px] text-slate-500 mt-1 line-clamp-1">電漿爆裂、範圍群傷</span>
+                    </button>
+
+                    <!-- Frost Beam Tower -->
+                    <button id="shop-frost" class="shop-btn flex flex-col text-left p-3 rounded-lg border border-slate-800 bg-slate-950 hover:border-blue-500/50 hover:bg-blue-950/10 transition group relative" data-type="frost">
+                        <span class="absolute top-2 right-2 text-xs font-bold text-amber-400 flex items-center">
+                            <i class="fa-solid fa-coins mr-1 text-[10px]"></i>150
+                        </span>
+                        <div class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center border border-blue-500/30 mb-2 group-hover:scale-105 transition">
+                            <i class="fa-solid fa-snowflake"></i>
+                        </div>
+                        <span class="text-sm font-bold group-hover:text-blue-400 transition">急凍射線</span>
+                        <span class="text-[10px] text-slate-500 mt-1 line-clamp-1">低溫速凍、強力減速</span>
+                    </button>
+
+                    <!-- Laser Melt Tower -->
+                    <button id="shop-tesla" class="shop-btn flex flex-col text-left p-3 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500/50 hover:bg-cyan-950/10 transition group relative" data-type="tesla">
+                        <span class="absolute top-2 right-2 text-xs font-bold text-amber-400 flex items-center">
+                            <i class="fa-solid fa-coins mr-1 text-[10px]"></i>250
+                        </span>
+                        <div class="w-8 h-8 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center border border-cyan-500/30 mb-2 group-hover:scale-105 transition">
+                            <i class="fa-solid fa-bolt"></i>
+                        </div>
+                        <span class="text-sm font-bold group-hover:text-cyan-400 transition">特斯拉激光</span>
+                        <span class="text-[10px] text-slate-500 mt-1 line-clamp-1">持續高熱融解、遠程</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Selection / Inspector Details Panel -->
+            <div id="inspectorPanel" class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl min-h-[190px] flex flex-col justify-between">
+                <!-- Standard Placeholder / Welcome view -->
+                <div id="inspectorPlaceholder" class="flex flex-col items-center justify-center text-center py-6">
+                    <i class="fa-solid fa-crosshairs text-slate-600 text-3xl mb-3"></i>
+                    <p class="text-sm font-bold text-slate-400">未選取任何目標</p>
+                    <p class="text-xs text-slate-500 max-w-[200px] mt-1">點擊地圖上的防禦塔可進行升級或變賣，點擊空白格可建造防禦塔</p>
+                </div>
+
+                <!-- Active Inspector (Tower Detail View) -->
+                <div id="inspectorActive" class="hidden flex-1 flex flex-col">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="flex items-center space-x-3">
+                            <div id="inspectorTowerIcon" class="w-10 h-10 rounded-lg flex items-center justify-center text-lg border">
+                                <!-- Loaded dynamically -->
+                            </div>
+                            <div>
+                                <h3 id="inspectorTowerName" class="font-bold text-slate-100">機槍炮塔</h3>
+                                <div class="flex items-center space-x-2 mt-0.5">
+                                    <span id="inspectorTowerLevel" class="text-[10px] bg-slate-800 px-2 py-0.5 rounded text-cyan-400 font-bold font-orbitron">LV 1</span>
+                                    <span id="inspectorTowerCoords" class="text-[10px] text-slate-500">位置: [4, 5]</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button id="inspectorCloseBtn" class="text-slate-500 hover:text-slate-300 transition text-sm">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+
+                    <!-- Statistics / Attributes list -->
+                    <div class="grid grid-cols-2 gap-x-4 gap-y-2 bg-slate-950 p-3 rounded-lg border border-slate-800 mb-4 text-xs">
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">攻擊傷害:</span>
+                            <span id="attrDamage" class="font-bold text-slate-200">10 <span class="text-emerald-400" id="attrDamageUp"></span></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">攻擊距離:</span>
+                            <span id="attrRange" class="font-bold text-slate-200">120 <span class="text-emerald-400" id="attrRangeUp"></span></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">射擊間隔:</span>
+                            <span id="attrCooldown" class="font-bold text-slate-200">0.4s <span class="text-emerald-400" id="attrCooldownUp"></span></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">特殊屬性:</span>
+                            <span id="attrSpecial" class="font-bold text-cyan-400">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Upgrade / Sell interactive CTA buttons -->
+                    <div class="grid grid-cols-2 gap-3 mt-auto">
+                        <!-- Upgrade CTA -->
+                        <button id="btnUpgradeTower" class="flex flex-col items-center justify-center py-2 px-3 rounded-lg border bg-gradient-to-b from-cyan-500/20 to-blue-600/20 border-cyan-500/40 hover:from-cyan-500/30 hover:to-blue-600/30 text-cyan-200 transition group disabled:opacity-50 disabled:cursor-not-allowed">
+                            <span class="text-xs font-bold tracking-wide"><i class="fa-solid fa-circle-arrow-up mr-1 text-cyan-400 group-hover:translate-y-[-1px] transition"></i>升級系統</span>
+                            <span class="text-[10px] text-amber-400 mt-1 font-orbitron" id="upgradeCostDisplay">幣 -</span>
+                        </button>
+
+                        <!-- Sell CTA -->
+                        <button id="btnSellTower" class="flex flex-col items-center justify-center py-2 px-3 rounded-lg border border-rose-900/40 bg-rose-950/10 hover:bg-rose-950/20 text-rose-300 transition">
+                            <span class="text-xs font-bold tracking-wide"><i class="fa-solid fa-trash-can mr-1 text-rose-500"></i>拆除回收</span>
+                            <span class="text-[10px] text-amber-500 mt-1 font-orbitron" id="sellValueDisplay">回收 + -</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Instruction Guide Modal Backdrop -->
+    <div id="guideModal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
+                <div class="flex items-center space-x-2 text-cyan-400">
+                    <i class="fa-solid fa-circle-info text-xl"></i>
+                    <h3 class="font-bold font-orbitron tracking-wide text-lg">極光防線：玩法手冊</h3>
+                </div>
+                <button id="btnCloseGuide" class="text-slate-400 hover:text-white transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4 text-sm text-slate-300 leading-relaxed">
+                <div>
+                    <h4 class="font-bold text-white mb-1"><i class="fa-solid fa-gamepad text-cyan-400 mr-1"></i> 遊戲目標</h4>
+                    <p>在敵人抵達傳送通道終點（右下角）前建造各式科技防禦塔消滅他們。如果基地生命值歸零，地球防線即宣告失守！</p>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-white mb-2"><i class="fa-solid fa-screwdriver-wrench text-cyan-400 mr-1"></i> 防禦塔特性</h4>
+                    <ul class="space-y-2 text-xs bg-slate-950 p-3 rounded-lg border border-slate-800">
+                        <li><strong class="text-emerald-400">1. 機槍炮塔 (100)</strong>：高頻射擊單一敵軍，基礎防禦與補刀的好幫手。</li>
+                        <li><strong class="text-rose-400">2. 電漿重炮 (175)</strong>：發射電漿炮彈，擊中敵人時爆發大範圍電漿烈焰，適合集群怪。</li>
+                        <li><strong class="text-blue-400">3. 急凍射線 (150)</strong>：發射極寒光束減速目標 (減速 40%)，完美配合群傷重炮。</li>
+                        <li><strong class="text-cyan-400">4. 特斯拉激光 (250)</strong>：持續高能射線，距離遠，單體傷害極高，熔解Boss的神兵。</li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-white mb-1"><i class="fa-solid fa-chart-line text-cyan-400 mr-1"></i> 升級與戰術</h4>
+                    <p>每座塔可升級至 <strong class="text-amber-400 font-orbitron">LV3</strong>。隨著波次增加，強大的重甲裝甲兵和具有極高生命值的 Boss 將會突襲。隨時利用「回收」功能退還 <strong class="text-amber-400">70% 的金幣</strong> 重新調整防線位置吧！</p>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-white mb-1"><i class="fa-solid fa-volume-high text-cyan-400 mr-1"></i> 音效模組</h4>
+                    <p>遊戲附帶即時合成的 8-bit 電子音效，請記得開啟瀏覽器音量體驗更佳的打擊反饋！</p>
+                </div>
+            </div>
+
+            <button id="btnCloseGuideBtn" class="w-full mt-6 py-3 bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold font-orbitron rounded-xl transition shadow-lg shadow-cyan-950/50">
+                進入戰場
+            </button>
+        </div>
+    </div>
+
+    <!-- Footer of the Web Page -->
+    <footer class="bg-slate-950 border-t border-slate-900 py-3 text-center text-xs text-slate-600 mt-auto">
+        <p>© 2026 極光防線 (Aurora Defense) Project. 免費防線模擬終端.</p>
+    </footer>
+
+    <!-- GAME SCRIPTS AND ENGINE -->
+    <script>
+        // Sound Engine Integration using Tone.js
+        const SoundEngine = {
+            enabled: true,
+            synth: null,
+            polySynth: null,
+            noiseSynth: null,
+
+            init() {
+                try {
+                    // Create Synth for normal shots, lasers and upgrades
+                    this.synth = new Tone.Synth({
+                        oscillator: { type: "sine" },
+                        envelope: { attack: 0.01, decay: 0.1, sustain: 0, release: 0.1 }
+                    }).toDestination();
+                    this.synth.volume.value = -12; // lower volume
+
+                    // Create PolySynth for ambient transitions
+                    this.polySynth = new Tone.PolySynth(Tone.Synth).toDestination();
+                    this.polySynth.volume.value = -16;
+
+                    // Create MetalSynth or Noise for explosions
+                    this.noiseSynth = new Tone.NoiseSynth({
+                        noise: { type: "pink" },
+                        envelope: { attack: 0.005, decay: 0.12, release: 0.1 }
+                    }).toDestination();
+                    this.noiseSynth.volume.value = -15;
+                } catch (e) {
+                    console.warn("SoundEngine initialized without WebAudio context.", e);
+                }
+            },
+
+            playLaser() {
+                if (!this.enabled || !this.synth) return;
+                try {
+                    this.synth.triggerAttackRelease("E5", "16n");
+                } catch(e) {}
+            },
+
+            playExplosion() {
+                if (!this.enabled || !this.noiseSynth) return;
+                try {
+                    this.noiseSynth.triggerAttackRelease("16n");
+                } catch(e) {}
+            },
+
+            playBuild() {
+                if (!this.enabled || !this.synth) return;
+                try {
+                    this.synth.triggerAttackRelease("C4", "8n");
+                } catch(e) {}
+            },
+
+            playUpgrade() {
+                if (!this.enabled || !this.synth) return;
+                try {
+                    const now = Tone.now();
+                    this.synth.triggerAttackRelease("G4", "16n", now);
+                    this.synth.triggerAttackRelease("C5", "16n", now + 0.1);
+                } catch(e) {}
+            },
+
+            playSell() {
+                if (!this.enabled || !this.synth) return;
+                try {
+                    this.synth.triggerAttackRelease("F3", "8n");
+                } catch(e) {}
+            },
+
+            playWaveStart() {
+                if (!this.enabled || !this.polySynth) return;
+                try {
+                    const now = Tone.now();
+                    this.polySynth.triggerAttackRelease(["C4", "E4", "G4"], "4n", now);
+                } catch(e) {}
+            },
+
+            playGameOver() {
+                if (!this.enabled || !this.polySynth) return;
+                try {
+                    const now = Tone.now();
+                    this.polySynth.triggerAttackRelease(["C3", "Eb3", "F#3"], "2n", now);
+                } catch(e) {}
+            }
+        };
+
+        // Game Constants
+        const TILE_SIZE = 40;
+        const GRID_COLS = 20; // 800 width / 40
+        const GRID_ROWS = 12; // 480 height / 40
+
+        // Path coordinates (Grid points)
+        const PATH_COORDS = [
+            {x: 0, y: 3},
+            {x: 4, y: 3},
+            {x: 4, y: 8},
+            {x: 9, y: 8},
+            {x: 9, y: 2},
+            {x: 14, y: 2},
+            {x: 14, y: 9},
+            {x: 19, y: 9}
+        ];
+
+        // Global Variables
+        let canvas, ctx;
+        let gold = 350;
+        let lives = 20;
+        let score = 0;
+        let wave = 0;
+        const maxWaves = 15;
+        let speedFactor = 1; // Double or triple speed
+        let autoWave = false;
+
+        let enemies = [];
+        let towers = [];
+        let projectiles = [];
+        let particles = [];
+        let nextWaveEnemiesConfig = [];
+
+        let currentWaveActive = false;
+        let selectedTowerType = null; // Currently chosen tower in shop
+        let selectedTowerInstance = null; // Selected placed tower
+        let hoverCell = null; // Currently hovered cell {x, y}
+
+        // Enemy configuration definitions
+        const ENEMY_TYPES = {
+            basic: { name: "偵察無人機", hp: 100, speed: 1.2, gold: 15, color: "#a855f7", radius: 10, shield: false },
+            fast: { name: "極速突擊艦", hp: 60, speed: 2.2, gold: 20, color: "#10b981", radius: 8, shield: false },
+            tank: { name: "重灌裝甲車", hp: 350, speed: 0.7, gold: 35, color: "#f97316", radius: 14, shield: true },
+            boss: { name: "滅世利維坦 (BOSS)", hp: 2500, speed: 0.4, gold: 200, color: "#ef4444", radius: 20, shield: true }
+        };
+
+        // Tower Configuration definitions
+        const TOWER_TYPES = {
+            gatling: {
+                name: "機槍炮塔",
+                cost: 100,
+                range: 120,
+                damage: 15,
+                cooldown: 400, // Milliseconds
+                color: "#10b981",
+                icon: "fa-gun",
+                description: "對單個敵方目標進行超高攻速傾瀉火力。",
+                bulletColor: "#34d399",
+                bulletSpeed: 10,
+                splash: 0,
+                slow: false,
+                isLaser: false
+            },
+            cannon: {
+                name: "電漿重炮",
+                cost: 175,
+                range: 160,
+                damage: 45,
+                cooldown: 1200,
+                color: "#f43f5e",
+                icon: "fa-burst",
+                description: "緩慢射出高能電漿炮彈，擊中目標時引發範圍爆炸。",
+                bulletColor: "#fb7185",
+                bulletSpeed: 5,
+                splash: 65, // Splash radius
+                slow: false,
+                isLaser: false
+            },
+            frost: {
+                name: "急凍射線",
+                cost: 150,
+                range: 110,
+                damage: 8,
+                cooldown: 600,
+                color: "#3b82f6",
+                icon: "fa-snowflake",
+                description: "向敵人群體發射超低溫光譜，降低其行進速度 40%。",
+                bulletColor: "#60a5fa",
+                bulletSpeed: 8,
+                splash: 0,
+                slow: true,
+                isLaser: false
+            },
+            tesla: {
+                name: "特斯拉激光",
+                cost: 250,
+                range: 180,
+                damage: 3.5, // Continuous tick damage per frame
+                cooldown: 20, // High speed frame-tick interval
+                color: "#06b6d4",
+                icon: "fa-bolt",
+                description: "發射長距離聚能離子束，可隨時間急劇穿透並熔解其護甲。",
+                bulletColor: "#22d3ee",
+                bulletSpeed: 0,
+                splash: 0,
+                slow: false,
+                isLaser: true // Flag to draw line direct from muzzle
+            }
+        };
+
+        // Utility distance formula
+        function getDistance(x1, y1, x2, y2) {
+            return Math.hypot(x2 - x1, y2 - y1);
+        }
+
+        // Particle Class for visual juice
+        class Particle {
+            constructor(x, y, color, size = 3, vx = null, vy = null) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.size = size;
+                this.vx = vx !== null ? vx : (Math.random() - 0.5) * 4;
+                this.vy = vy !== null ? vy : (Math.random() - 0.5) * 4;
+                this.alpha = 1;
+                this.life = 0.95; // Decay rate
+            }
+
+            update() {
+                this.x += this.vx * speedFactor;
+                this.y += this.vy * speedFactor;
+                this.alpha *= this.life;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // Spawning wave helper
+        function generateWaveConfig(currentWave) {
+            let config = [];
+            // Basic progression formulas
+            let basicCount = 5 + currentWave * 3;
+            let fastCount = currentWave > 2 ? Math.min(20, currentWave * 2) : 0;
+            let tankCount = currentWave > 4 ? Math.min(15, currentWave - 2) : 0;
+            let bossCount = 0;
+
+            if (currentWave % 5 === 0) {
+                bossCount = Math.floor(currentWave / 5);
+            }
+
+            for (let i = 0; i < basicCount; i++) config.push({ type: 'basic', delay: 1000 + Math.random() * 500 });
+            for (let i = 0; i < fastCount; i++) config.push({ type: 'fast', delay: 400 + Math.random() * 300 });
+            for (let i = 0; i < tankCount; i++) config.push({ type: 'tank', delay: 1500 + Math.random() * 1000 });
+            for (let i = 0; i < bossCount; i++) config.push({ type: 'boss', delay: 3000 });
+
+            // Shuffle slightly to mix enemies
+            return config.sort(() => Math.random() - 0.5);
+        }
+
+        class Enemy {
+            constructor(type, waveFactor) {
+                const config = ENEMY_TYPES[type];
+                this.type = type;
+                this.name = config.name;
+                this.maxHp = Math.round(config.hp * Math.pow(1.22, waveFactor - 1));
+                this.hp = this.maxHp;
+                this.baseSpeed = config.speed;
+                this.speed = config.speed;
+                this.gold = Math.round(config.gold * Math.pow(1.05, waveFactor - 1));
+                this.color = config.color;
+                this.radius = config.radius;
+                this.shield = config.shield;
+
+                // Path movement parameters
+                this.waypointIndex = 0;
+                this.x = PATH_COORDS[0].x * TILE_SIZE + TILE_SIZE / 2;
+                this.y = PATH_COORDS[0].y * TILE_SIZE + TILE_SIZE / 2;
+
+                // Status effects
+                this.slowTimer = 0;
+                this.slowFactor = 1;
+            }
+
+            update() {
+                // Handle Slow timers
+                if (this.slowTimer > 0) {
+                    this.slowTimer -= 16.6 * speedFactor; // roughly 1 frame in ms
+                    this.slowFactor = 0.6; // Speed is 60%
+                } else {
+                    this.slowFactor = 1.0;
+                }
+
+                this.speed = this.baseSpeed * this.slowFactor;
+
+                // Find next waypoint to march to
+                if (this.waypointIndex < PATH_COORDS.length - 1) {
+                    const targetX = PATH_COORDS[this.waypointIndex + 1].x * TILE_SIZE + TILE_SIZE / 2;
+                    const targetY = PATH_COORDS[this.waypointIndex + 1].y * TILE_SIZE + TILE_SIZE / 2;
+
+                    const dist = getDistance(this.x, this.y, targetX, targetY);
+                    const step = this.speed * speedFactor;
+
+                    if (dist <= step) {
+                        this.x = targetX;
+                        this.y = targetY;
+                        this.waypointIndex++;
+                    } else {
+                        // Move linearly
+                        const angle = Math.atan2(targetY - this.y, targetX - this.x);
+                        this.x += Math.cos(angle) * step;
+                        this.y += Math.sin(angle) * step;
+                    }
+                } else {
+                    // Reached the core base
+                    lives--;
+                    updateLiveStats();
+                    SoundEngine.playSell(); // play low beep warning
+                    this.hp = 0; // mark for removal
+                    createNotification("🚨 警告！外部防線已被敵軍突破！");
+                    if (lives <= 0) {
+                        endGame(false);
+                    }
+                }
+            }
+
+            draw() {
+                ctx.save();
+                
+                // Draw Healthbar
+                const barWidth = 24;
+                const barHeight = 4;
+                ctx.fillStyle = '#ef4444';
+                ctx.fillRect(this.x - barWidth / 2, this.y - this.radius - 8, barWidth, barHeight);
+                ctx.fillStyle = '#10b981';
+                ctx.fillRect(this.x - barWidth / 2, this.y - this.radius - 8, barWidth * (this.hp / this.maxHp), barHeight);
+
+                // Body glow if slowed
+                if (this.slowFactor < 1.0) {
+                    ctx.shadowBlur = 8;
+                    ctx.shadowColor = '#3b82f6';
+                }
+
+                // Draw Core Body
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+
+                // Decorative Shield Indicator (inner circle)
+                if (this.shield) {
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.radius - 4, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                ctx.restore();
+            }
+
+            takeDamage(amt) {
+                this.hp -= amt;
+                if (this.hp <= 0) {
+                    gold += this.gold;
+                    score += Math.round(this.maxHp / 2);
+                    updateLiveStats();
+                    SoundEngine.playExplosion();
+                    // Exploding particles
+                    for (let i = 0; i < 8; i++) {
+                        particles.push(new Particle(this.x, this.y, this.color, Math.random() * 4 + 2));
+                    }
+                }
+            }
+
+            applySlow(duration) {
+                this.slowTimer = duration;
+            }
+        }
+
+        class Tower {
+            constructor(type, gridX, gridY) {
+                const config = TOWER_TYPES[type];
+                this.type = type;
+                this.name = config.name;
+                this.gridX = gridX;
+                this.gridY = gridY;
+                this.x = gridX * TILE_SIZE + TILE_SIZE / 2;
+                this.y = gridY * TILE_SIZE + TILE_SIZE / 2;
+
+                this.level = 1;
+                this.cost = config.cost;
+                this.range = config.range;
+                this.damage = config.damage;
+                this.cooldown = config.cooldown;
+                this.color = config.color;
+                this.bulletColor = config.bulletColor;
+                this.bulletSpeed = config.bulletSpeed;
+                this.splash = config.splash;
+                this.slow = config.slow;
+                this.isLaser = config.isLaser;
+
+                this.lastShotTime = 0;
+                this.angle = 0;
+            }
+
+            draw() {
+                ctx.save();
+                
+                // Draw base plate (Sci-fi Hex style or metallic circle)
+                ctx.shadowBlur = 4;
+                ctx.shadowColor = this.color;
+                ctx.fillStyle = '#1e293b';
+                ctx.strokeStyle = this.color;
+                ctx.lineWidth = 2;
+
+                // Drawing hexagon
+                ctx.beginPath();
+                for (let i = 0; i < 6; i++) {
+                    let angle = (i * Math.PI) / 3;
+                    ctx.lineTo(
+                        this.x + (TILE_SIZE / 2.3) * Math.cos(angle),
+                        this.y + (TILE_SIZE / 2.3) * Math.sin(angle)
+                    );
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Draw Tower Core
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 8, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Muzzle / Turret indicator rotating towards angle
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+                ctx.strokeStyle = '#f8fafc';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(16, 0);
+                ctx.stroke();
+
+                // Double guns for High levels
+                if (this.level >= 2) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, -4);
+                    ctx.lineTo(14, -4);
+                    ctx.moveTo(0, 4);
+                    ctx.lineTo(14, 4);
+                    ctx.stroke();
+                }
+                ctx.restore();
+
+                // Draw level overlay on top
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '9px Orbitron';
+                ctx.textAlign = 'center';
+                ctx.fillText(`L${this.level}`, this.x, this.y + TILE_SIZE/2.5);
+
+                ctx.restore();
+            }
+
+            update(currentTime) {
+                // Find target (Default to First target closest to the base inside range)
+                let target = null;
+                let bestProgress = -1;
+
+                for (let e of enemies) {
+                    if (e.hp <= 0) continue;
+                    const d = getDistance(this.x, this.y, e.x, e.y);
+                    if (d <= this.range) {
+                        // Prioritize further along path waypoints
+                        let progress = e.waypointIndex + (1 - getDistance(e.x, e.y, PATH_COORDS[e.waypointIndex+1]?.x * TILE_SIZE || e.x, PATH_COORDS[e.waypointIndex+1]?.y * TILE_SIZE || e.y)/1000);
+                        if (progress > bestProgress) {
+                            bestProgress = progress;
+                            target = e;
+                        }
+                    }
+                }
+
+                if (target) {
+                    // Point to target
+                    this.angle = Math.atan2(target.y - this.y, target.x - this.x);
+
+                    if (this.isLaser) {
+                        // Hitscan Direct beam
+                        target.takeDamage(this.damage * speedFactor);
+                        if (this.slow) target.applySlow(500); // laser slows
+                        
+                        // Particle stream at beam destination
+                        if (Math.random() < 0.3 * speedFactor) {
+                            particles.push(new Particle(target.x, target.y, this.bulletColor, 2));
+                        }
+
+                        // Play sound in throttled interval
+                        if (currentTime - this.lastShotTime >= this.cooldown / speedFactor) {
+                            SoundEngine.playLaser();
+                            this.lastShotTime = currentTime;
+                        }
+                    } else {
+                        // Projectile based shooter
+                        if (currentTime - this.lastShotTime >= this.cooldown / speedFactor) {
+                            projectiles.push(new Projectile(this, target));
+                            this.lastShotTime = currentTime;
+                            SoundEngine.playLaser();
+                        }
+                    }
+                }
+            }
+
+            getUpgradeCost() {
+                if (this.level >= 3) return Infinity;
+                return Math.round(this.cost * 1.3 * this.level);
+            }
+
+            getSellValue() {
+                // Return 70% of total gold spent
+                let totalSpent = this.cost;
+                for (let i = 1; i < this.level; i++) {
+                    totalSpent += Math.round(this.cost * 1.3 * i);
+                }
+                return Math.round(totalSpent * 0.7);
+            }
+
+            upgrade() {
+                if (this.level >= 3) return false;
+                
+                this.level++;
+                this.damage = Math.round(this.damage * 1.5);
+                this.range = Math.round(this.range * 1.25);
+                this.cooldown = Math.round(this.cooldown * 0.85);
+                if (this.splash > 0) this.splash = Math.round(this.splash * 1.25);
+
+                SoundEngine.playUpgrade();
+                return true;
+            }
+        }
+
+        class Projectile {
+            constructor(parent, target) {
+                this.parent = parent;
+                this.target = target;
+                this.x = parent.x;
+                this.y = parent.y;
+                this.speed = parent.bulletSpeed;
+                this.damage = parent.damage;
+                this.splash = parent.splash;
+                this.color = parent.bulletColor;
+                this.slow = parent.slow;
+                this.life = true;
+            }
+
+            update() {
+                if (!this.target || this.target.hp <= 0) {
+                    // Try to find closest fallback target near target's last spot
+                    let closest = null;
+                    let minDist = Infinity;
+                    for (let e of enemies) {
+                        if (e.hp <= 0) continue;
+                        let d = getDistance(this.x, this.y, e.x, e.y);
+                        if (d < minDist) {
+                            minDist = d;
+                            closest = e;
+                        }
+                    }
+                    if (closest && minDist < 100) {
+                        this.target = closest;
+                    } else {
+                        this.life = false;
+                        return;
+                    }
+                }
+
+                const d = getDistance(this.x, this.y, this.target.x, this.target.y);
+                const step = this.speed * speedFactor;
+
+                if (d <= step) {
+                    // Direct Hit!
+                    this.hit(this.target);
+                    this.life = false;
+                } else {
+                    const angle = Math.atan2(this.target.y - this.y, this.target.x - this.x);
+                    this.x += Math.cos(angle) * step;
+                    this.y += Math.sin(angle) * step;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.shadowBlur = 6;
+                ctx.shadowColor = this.color;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                // Splash ammunition is larger
+                const size = this.splash > 0 ? 5 : 3;
+                ctx.arc(this.x, this.y, size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            hit(enemy) {
+                if (this.splash > 0) {
+                    // AOE explosive burst
+                    createSplashExplosion(this.x, this.y, this.splash, this.damage, this.color);
+                } else {
+                    // Single target impact
+                    enemy.takeDamage(this.damage);
+                    if (this.slow) {
+                        enemy.applySlow(2000); // slow for 2 seconds
+                    }
+                    // Tiny sparks
+                    for (let i = 0; i < 3; i++) {
+                        particles.push(new Particle(enemy.x, enemy.y, this.color, 1.5));
+                    }
+                }
+            }
+        }
+
+        // Handles splash area blast
+        function createSplashExplosion(ex, ey, radius, damage, color) {
+            // Audio trigger
+            SoundEngine.playExplosion();
+
+            // Spawn visual particles
+            for (let i = 0; i < 15; i++) {
+                particles.push(new Particle(ex, ey, color, Math.random() * 5 + 1));
+            }
+
+            // Damage evaluation
+            for (let e of enemies) {
+                if (e.hp <= 0) continue;
+                if (getDistance(ex, ey, e.x, e.y) <= radius) {
+                    e.takeDamage(damage);
+                }
+            }
+
+            // Draw beautiful temporary ring
+            particles.push({
+                x: ex,
+                y: ey,
+                color: color,
+                maxRad: radius,
+                rad: 10,
+                alpha: 1.0,
+                update() {
+                    this.rad += 3 * speedFactor;
+                    this.alpha -= 0.05 * speedFactor;
+                },
+                draw() {
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, this.alpha);
+                    ctx.strokeStyle = this.color;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.rad, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            });
+        }
+
+        let lastTime = 0;
+        let spawnTimer = 0;
+
+        function gameLoop(time) {
+            if (!lastTime) lastTime = time;
+            const dt = time - lastTime;
+            lastTime = time;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Draw Map Base Grid and Conduits
+            drawMapBackground();
+
+            // 2. Spawn incoming enemies
+            if (currentWaveActive && nextWaveEnemiesConfig.length > 0) {
+                spawnTimer += dt * speedFactor;
+                if (spawnTimer >= nextWaveEnemiesConfig[0].delay) {
+                    const currentSpawn = nextWaveEnemiesConfig.shift();
+                    enemies.push(new Enemy(currentSpawn.type, wave));
+                    spawnTimer = 0;
+                    updateNextEnemyPreview();
+                }
+            }
+
+            // 3. Update & Draw Custom Particle Ring animations
+            particles = particles.filter(p => {
+                p.update();
+                p.draw();
+                return p.alpha > 0 && (!p.rad || p.rad < p.maxRad);
+            });
+
+            // 4. Update & Draw Enemies
+            enemies = enemies.filter(e => {
+                if (e.hp <= 0) return false;
+                e.update();
+                e.draw();
+                return true;
+            });
+
+            // 5. Update & Draw Towers
+            for (let t of towers) {
+                t.update(time);
+                t.draw();
+
+                // Draw continuous laser connection if applicable
+                if (t.isLaser) {
+                    let laserTarget = null;
+                    let bestProgress = -1;
+                    for (let e of enemies) {
+                        if (e.hp <= 0) continue;
+                        if (getDistance(t.x, t.y, e.x, e.y) <= t.range) {
+                            let progress = e.waypointIndex;
+                            if (progress > bestProgress) {
+                                bestProgress = progress;
+                                laserTarget = e;
+                            }
+                        }
+                    }
+                    if (laserTarget) {
+                        ctx.save();
+                        ctx.strokeStyle = t.bulletColor;
+                        ctx.shadowBlur = 10;
+                        ctx.shadowColor = t.bulletColor;
+                        ctx.lineWidth = 3;
+                        ctx.beginPath();
+                        ctx.moveTo(t.x, t.y);
+                        ctx.lineTo(laserTarget.x, laserTarget.y);
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+                }
+            }
+
+            // 6. Update & Draw Projectiles
+            projectiles = projectiles.filter(p => {
+                p.update();
+                p.draw();
+                return p.life;
+            });
+
+            // 7. Render Placement Overlays (Range and selected tower preview)
+            drawInteractiveOverlays();
+
+            // 8. Auto waves logic
+            if (currentWaveActive && enemies.length === 0 && nextWaveEnemiesConfig.length === 0) {
+                currentWaveActive = false;
+                if (wave >= maxWaves) {
+                    endGame(true);
+                } else {
+                    createNotification(`🎉 波次 ${wave} 防守成功！`);
+                    if (autoWave) {
+                        setTimeout(() => {
+                            if (!currentWaveActive && autoWave) startNextWave();
+                        }, 2500);
+                    }
+                }
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function drawMapBackground() {
+            // Draw Tech Grid Lines
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1;
+            for (let c = 0; c <= GRID_COLS; c++) {
+                ctx.beginPath();
+                ctx.moveTo(c * TILE_SIZE, 0);
+                ctx.lineTo(c * TILE_SIZE, canvas.height);
+                ctx.stroke();
+            }
+            for (let r = 0; r <= GRID_ROWS; r++) {
+                ctx.beginPath();
+                ctx.moveTo(0, r * TILE_SIZE);
+                ctx.lineTo(canvas.width, r * TILE_SIZE);
+                ctx.stroke();
+            }
+
+            // Draw energy Conduit Road / Paths
+            ctx.save();
+            ctx.strokeStyle = 'rgba(51, 65, 85, 0.4)';
+            ctx.lineWidth = TILE_SIZE;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(PATH_COORDS[0].x * TILE_SIZE + TILE_SIZE/2, PATH_COORDS[0].y * TILE_SIZE + TILE_SIZE/2);
+            for (let i = 1; i < PATH_COORDS.length; i++) {
+                ctx.lineTo(PATH_COORDS[i].x * TILE_SIZE + TILE_SIZE/2, PATH_COORDS[i].y * TILE_SIZE + TILE_SIZE/2);
+            }
+            ctx.stroke();
+
+            // Glowing inner lane wire (neon core)
+            ctx.strokeStyle = '#1e3a8a';
+            ctx.lineWidth = 6;
+            ctx.stroke();
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+
+            // Draw start gate & core end gate indicators
+            ctx.save();
+            // Start (left entry)
+            ctx.fillStyle = '#a855f7';
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#a855f7';
+            ctx.beginPath();
+            ctx.arc(PATH_COORDS[0].x * TILE_SIZE + TILE_SIZE/2, PATH_COORDS[0].y * TILE_SIZE + TILE_SIZE/2, 16, 0, Math.PI * 2);
+            ctx.fill();
+
+            // End (right entry core)
+            ctx.fillStyle = '#ef4444';
+            ctx.shadowBlur = 12;
+            ctx.shadowColor = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(PATH_COORDS[PATH_COORDS.length - 1].x * TILE_SIZE + TILE_SIZE/2, PATH_COORDS[PATH_COORDS.length - 1].y * TILE_SIZE + TILE_SIZE/2, 16, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawInteractiveOverlays() {
+            // Selected placed tower range ring
+            if (selectedTowerInstance) {
+                ctx.save();
+                ctx.fillStyle = 'rgba(14, 165, 233, 0.05)';
+                ctx.strokeStyle = '#0ea5e9';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                ctx.arc(selectedTowerInstance.x, selectedTowerInstance.y, selectedTowerInstance.range, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Hover state for building / shop preview
+            if (hoverCell && selectedTowerType) {
+                const px = hoverCell.x * TILE_SIZE;
+                const py = hoverCell.y * TILE_SIZE;
+
+                const isPath = checkIsOnPath(hoverCell.x, hoverCell.y);
+                const hasTower = checkHasTower(hoverCell.x, hoverCell.y);
+                const isValid = !isPath && !hasTower;
+
+                ctx.save();
+                ctx.fillStyle = isValid ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)';
+                ctx.strokeStyle = isValid ? '#10b981' : '#ef4444';
+                ctx.lineWidth = 2;
+                ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+                ctx.strokeRect(px, py, TILE_SIZE, TILE_SIZE);
+
+                // Range preview
+                const config = TOWER_TYPES[selectedTowerType];
+                ctx.fillStyle = isValid ? 'rgba(16, 185, 129, 0.04)' : 'rgba(239, 68, 68, 0.04)';
+                ctx.strokeStyle = isValid ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)';
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath();
+                ctx.arc(px + TILE_SIZE / 2, py + TILE_SIZE / 2, config.range, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        function checkIsOnPath(gx, gy) {
+            // A simple way is scanning grid blocks crossed by the path segments
+            for (let i = 0; i < PATH_COORDS.length - 1; i++) {
+                const curr = PATH_COORDS[i];
+                const next = PATH_COORDS[i+1];
+
+                const minX = Math.min(curr.x, next.x);
+                const maxX = Math.max(curr.x, next.x);
+                const minY = Math.min(curr.y, next.y);
+                const maxY = Math.max(curr.y, next.y);
+
+                if (gx >= minX && gx <= maxX && gy >= minY && gy <= maxY) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function checkHasTower(gx, gy) {
+            return towers.some(t => t.gridX === gx && t.gridY === gy);
+        }
+
+        function selectShopItem(type) {
+            selectedTowerInstance = null; // Deselect inspector
+            updateInspector();
+
+            if (selectedTowerType === type) {
+                selectedTowerType = null; // Toggle off
+            } else {
+                selectedTowerType = type;
+            }
+
+            // Update DOM buttons borders
+            document.querySelectorAll('.shop-btn').forEach(btn => {
+                btn.classList.remove('border-cyan-400', 'bg-cyan-950/10', 'border-emerald-500', 'border-rose-500', 'border-blue-500');
+                btn.classList.add('border-slate-800', 'bg-slate-950');
+            });
+
+            if (selectedTowerType) {
+                const activeBtn = document.getElementById(`shop-${selectedTowerType}`);
+                activeBtn.classList.remove('border-slate-800', 'bg-slate-950');
+                
+                // Color specific active border
+                let borderCol = "border-cyan-400";
+                if (type === 'gatling') borderCol = "border-emerald-500";
+                if (type === 'cannon') borderCol = "border-rose-500";
+                if (type === 'frost') borderCol = "border-blue-500";
+                
+                activeBtn.classList.add(borderCol, 'bg-slate-900');
+            }
+        }
+
+        function inspectTower(tower) {
+            selectedTowerType = null; // Clear build selection
+            selectShopItem(null);
+
+            selectedTowerInstance = tower;
+            updateInspector();
+        }
+
+        function updateInspector() {
+            const activeEl = document.getElementById('inspectorActive');
+            const placeholderEl = document.getElementById('inspectorPlaceholder');
+
+            if (!selectedTowerInstance) {
+                activeEl.classList.add('hidden');
+                placeholderEl.classList.remove('hidden');
+                return;
+            }
+
+            placeholderEl.classList.add('hidden');
+            activeEl.classList.remove('hidden');
+
+            const tower = selectedTowerInstance;
+            const config = TOWER_TYPES[tower.type];
+
+            // Render details
+            document.getElementById('inspectorTowerName').innerText = tower.name;
+            document.getElementById('inspectorTowerLevel').innerText = `LV ${tower.level}`;
+            document.getElementById('inspectorTowerCoords').innerText = `位置: [${tower.gridX}, ${tower.gridY}]`;
+
+            // Draw Icon color styled
+            const iconBg = document.getElementById('inspectorTowerIcon');
+            iconBg.className = `w-10 h-10 rounded-lg flex items-center justify-center text-lg border`;
+            
+            let borderCls = "bg-cyan-500/10 text-cyan-400 border-cyan-500/30";
+            if (tower.type === 'gatling') borderCls = "bg-emerald-500/10 text-emerald-400 border-emerald-500/30";
+            if (tower.type === 'cannon') borderCls = "bg-rose-500/10 text-rose-400 border-rose-500/30";
+            if (tower.type === 'frost') borderCls = "bg-blue-500/10 text-blue-400 border-blue-500/30";
+            iconBg.className += ` ${borderCls}`;
+            iconBg.innerHTML = `<i class="fa-solid ${config.icon}"></i>`;
+
+            // Stat values
+            document.getElementById('attrDamage').innerText = tower.damage;
+            document.getElementById('attrRange').innerText = `${tower.range}px`;
+            document.getElementById('attrCooldown').innerText = `${(tower.cooldown / 1000).toFixed(2)}s`;
+            
+            let specialText = "-";
+            if (tower.slow) specialText = "寒冰減速 40%";
+            if (tower.splash > 0) specialText = `群爆半徑 ${tower.splash}px`;
+            if (tower.isLaser) specialText = "高熱融解";
+            document.getElementById('attrSpecial').innerText = specialText;
+
+            // Upgrade/Sell pricing indicators
+            const upgradeBtn = document.getElementById('btnUpgradeTower');
+            const upgradeCost = tower.getUpgradeCost();
+            const sellValue = tower.getSellValue();
+
+            if (tower.level >= 3) {
+                document.getElementById('upgradeCostDisplay').innerText = "已達最高級";
+                upgradeBtn.disabled = true;
+                document.getElementById('attrDamageUp').innerText = "";
+                document.getElementById('attrRangeUp').innerText = "";
+                document.getElementById('attrCooldownUp').innerText = "";
+            } else {
+                document.getElementById('upgradeCostDisplay').innerText = `能量幣 ${upgradeCost}`;
+                upgradeBtn.disabled = gold < upgradeCost;
+
+                // Show upgrade projection preview
+                const dmgProj = Math.round(tower.damage * 1.5) - tower.damage;
+                const rangeProj = Math.round(tower.range * 1.25) - tower.range;
+                document.getElementById('attrDamageUp').innerText = ` (+${dmgProj})`;
+                document.getElementById('attrRangeUp').innerText = ` (+${rangeProj})`;
+                document.getElementById('attrCooldownUp').innerText = ` (更快)`;
+            }
+
+            document.getElementById('sellValueDisplay').innerText = `回收 +${sellValue}`;
+        }
+
+        function initEvents() {
+            canvas.addEventListener('mousemove', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const mx = e.clientX - rect.left;
+                const my = e.clientY - rect.top;
+
+                // Scale coords back to canvas bounds
+                const canvasX = (mx / rect.width) * canvas.width;
+                const canvasY = (my / rect.height) * canvas.height;
+
+                const gx = Math.floor(canvasX / TILE_SIZE);
+                const gy = Math.floor(canvasY / TILE_SIZE);
+
+                if (gx >= 0 && gx < GRID_COLS && gy >= 0 && gy < GRID_ROWS) {
+                    hoverCell = { x: gx, y: gy };
+                } else {
+                    hoverCell = null;
+                }
+            });
+
+            canvas.addEventListener('mouseleave', () => {
+                hoverCell = null;
+            });
+
+            canvas.addEventListener('click', (e) => {
+                if (!hoverCell) return;
+
+                const isPath = checkIsOnPath(hoverCell.x, hoverCell.y);
+                const existingTower = towers.find(t => t.gridX === hoverCell.x && t.gridY === hoverCell.y);
+
+                if (existingTower) {
+                    // Inspect existing tower
+                    inspectTower(existingTower);
+                } else if (!isPath && selectedTowerType) {
+                    // Place new tower
+                    const config = TOWER_TYPES[selectedTowerType];
+                    if (gold >= config.cost) {
+                        gold -= config.cost;
+                        const newTower = new Tower(selectedTowerType, hoverCell.x, hoverCell.y);
+                        towers.push(newTower);
+                        SoundEngine.playBuild();
+                        updateLiveStats();
+                        inspectTower(newTower); // auto inspect newly built tower
+                        createNotification(`🛠️ 成功部署 [${config.name}]！`);
+                    } else {
+                        createNotification("❌ 能量不足，無法建造防禦塔！");
+                    }
+                } else {
+                    // Clicking blank spaces deselects everything
+                    selectedTowerInstance = null;
+                    updateInspector();
+                }
+            });
+
+            // Shop button listeners
+            document.querySelectorAll('.shop-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const type = btn.getAttribute('data-type');
+                    selectShopItem(type);
+                });
+            });
+
+            // Action: Upgrade Tower
+            document.getElementById('btnUpgradeTower').addEventListener('click', () => {
+                if (!selectedTowerInstance) return;
+                const cost = selectedTowerInstance.getUpgradeCost();
+                if (gold >= cost) {
+                    gold -= cost;
+                    selectedTowerInstance.upgrade();
+                    updateLiveStats();
+                    updateInspector();
+                    createNotification(`⚡ 防禦塔已成功升級！`);
+                }
+            });
+
+            // Action: Sell / Recycle Tower
+            document.getElementById('btnSellTower').addEventListener('click', () => {
+                if (!selectedTowerInstance) return;
+                const value = selectedTowerInstance.getSellValue();
+                gold += value;
+                
+                // Explode visually
+                for (let i = 0; i < 5; i++) {
+                    particles.push(new Particle(selectedTowerInstance.x, selectedTowerInstance.y, '#f59e0b', 3));
+                }
+
+                towers = towers.filter(t => t !== selectedTowerInstance);
+                selectedTowerInstance = null;
+                SoundEngine.playSell();
+                updateLiveStats();
+                updateInspector();
+                createNotification(`♻️ 拆除完畢，已回收 ${value} 能量幣。`);
+            });
+
+            // Action: Close Inspector Panel
+            document.getElementById('inspectorCloseBtn').addEventListener('click', () => {
+                selectedTowerInstance = null;
+                updateInspector();
+            });
+
+            // Wave controller actions
+            document.getElementById('btnStartWave').addEventListener('click', () => {
+                startNextWave();
+            });
+
+            document.getElementById('btnAutoWave').addEventListener('click', () => {
+                autoWave = !autoWave;
+                const ind = document.getElementById('autoWaveIndicator');
+                if (autoWave) {
+                    ind.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse";
+                    createNotification("🔄 已開啟自動跳過波次間隔。");
+                } else {
+                    ind.className = "w-2.5 h-2.5 rounded-full bg-slate-500";
+                }
+            });
+
+            document.getElementById('btnSpeed').addEventListener('click', () => {
+                if (speedFactor === 1) {
+                    speedFactor = 2;
+                } else if (speedFactor === 2) {
+                    speedFactor = 3;
+                } else {
+                    speedFactor = 1;
+                }
+                document.getElementById('speedMultiplier').innerText = `${speedFactor}x`;
+            });
+
+            // Sound Toggle
+            document.getElementById('btnSound').addEventListener('click', () => {
+                SoundEngine.enabled = !SoundEngine.enabled;
+                const icon = document.getElementById('soundIcon');
+                if (SoundEngine.enabled) {
+                    icon.className = "fa-solid fa-volume-high";
+                    createNotification("🔊 音效模組已啟用");
+                } else {
+                    icon.className = "fa-solid fa-volume-xmark";
+                    createNotification("🔇 音效模組已靜音");
+                }
+            });
+
+            // Guide triggers
+            document.getElementById('btnGuide').addEventListener('click', () => {
+                document.getElementById('guideModal').classList.remove('hidden');
+            });
+
+            document.getElementById('btnCloseGuide').addEventListener('click', () => {
+                document.getElementById('guideModal').classList.add('hidden');
+            });
+
+            document.getElementById('btnCloseGuideBtn').addEventListener('click', () => {
+                // Try initializing tone sound context on user interaction
+                try {
+                    Tone.start();
+                } catch(e){}
+                document.getElementById('guideModal').classList.add('hidden');
+            });
+        }
+
+        function startNextWave() {
+            if (currentWaveActive) return;
+
+            wave++;
+            currentWaveActive = true;
+            nextWaveEnemiesConfig = generateWaveConfig(wave);
+            updateLiveStats();
+            updateNextEnemyPreview();
+
+            SoundEngine.playWaveStart();
+            createNotification(`🌌 警報！第 ${wave} 波敵軍已被探測！`);
+
+            // Disable/Enable Wave button conditionally
+            document.getElementById('btnStartWave').disabled = true;
+            document.getElementById('btnStartWave').classList.add('opacity-40', 'cursor-not-allowed');
+        }
+
+        function updateLiveStats() {
+            document.getElementById('statLives').innerText = lives;
+            document.getElementById('statGold').innerText = gold;
+            document.getElementById('statWave').innerText = `${wave}/${maxWaves}`;
+            document.getElementById('statScore').innerText = score;
+
+            // Re-render inspect upgrade button visibility
+            if (selectedTowerInstance) {
+                updateInspector();
+            }
+
+            // Lock shop items dynamically if lack of gold
+            Object.keys(TOWER_TYPES).forEach(type => {
+                const btn = document.getElementById(`shop-${type}`);
+                const config = TOWER_TYPES[type];
+                if (gold < config.cost) {
+                    btn.classList.add('opacity-40');
+                } else {
+                    btn.classList.remove('opacity-40');
+                }
+            });
+
+            // Toggle Play wave button state
+            if (!currentWaveActive) {
+                document.getElementById('btnStartWave').disabled = false;
+                document.getElementById('btnStartWave').classList.remove('opacity-40', 'cursor-not-allowed');
+            }
+        }
+
+        function updateNextEnemyPreview() {
+            const previewEl = document.getElementById('nextEnemyPreview');
+            if (nextWaveEnemiesConfig.length === 0) {
+                previewEl.innerHTML = `<span class="text-xs text-slate-500">當前無進攻威脅</span>`;
+                return;
+            }
+
+            const nextType = nextWaveEnemiesConfig[0].type;
+            const config = ENEMY_TYPES[nextType];
+
+            previewEl.innerHTML = `
+                <span class="w-3 h-3 rounded-full" style="background-color: ${config.color}"></span>
+                <span class="text-xs font-bold text-slate-200">${config.name} (${nextWaveEnemiesConfig.length}x)</span>
+            `;
+        }
+
+        function createNotification(msg) {
+            const toast = document.getElementById('toastNotification');
+            toast.innerText = msg;
+            toast.style.opacity = '1';
+
+            // Reset timeout
+            if (window.toastTimeout) clearTimeout(window.toastTimeout);
+            window.toastTimeout = setTimeout(() => {
+                toast.style.opacity = '0';
+            }, 3000);
+        }
+
+        function endGame(isVictory) {
+            const overlay = document.getElementById('overlayScreen');
+            const content = document.getElementById('overlayContent');
+
+            overlay.classList.remove('hidden');
+
+            if (isVictory) {
+                SoundEngine.playUpgrade(); // High positive tone
+                content.innerHTML = `
+                    <div class="p-4 bg-slate-900 border border-emerald-500/30 rounded-2xl neon-glow-blue max-w-sm mx-auto">
+                        <div class="text-emerald-400 text-5xl mb-4"><i class="fa-solid fa-trophy"></i></div>
+                        <h2 class="text-2xl font-bold font-orbitron tracking-wider text-emerald-400 mb-2">戰役大獲全勝！</h2>
+                        <p class="text-xs text-slate-400 mb-4">極光防線完好無損，我們成功擊退了入侵威脅。地球再次迎來了和平。</p>
+                        
+                        <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 mb-6 text-sm">
+                            <div class="flex justify-between py-1"><span>最終分數:</span><span class="font-orbitron font-bold text-yellow-400">${score}</span></div>
+                            <div class="flex justify-between py-1"><span>剩餘生命:</span><span class="font-orbitron font-bold text-red-400">${lives}</span></div>
+                        </div>
+
+                        <button onclick="restartGame()" class="w-full py-3 bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 text-slate-950 font-bold font-orbitron rounded-xl transition">
+                            重新部署模擬戰
+                        </button>
+                    </div>
+                `;
+            } else {
+                SoundEngine.playGameOver();
+                content.innerHTML = `
+                    <div class="p-4 bg-slate-900 border border-rose-500/30 rounded-2xl neon-glow-red max-w-sm mx-auto">
+                        <div class="text-rose-500 text-5xl mb-4"><i class="fa-solid fa-radiation"></i></div>
+                        <h2 class="text-2xl font-bold font-orbitron tracking-wider text-rose-400 mb-2">基地已淪陷！</h2>
+                        <p class="text-xs text-slate-400 mb-4">防護罩生命指數已被完全歸零。敵軍已突破傳送陣，地球防線全面失守。</p>
+                        
+                        <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 mb-6 text-sm">
+                            <div class="flex justify-between py-1"><span>防禦波次:</span><span class="font-orbitron font-bold text-rose-400">${wave} / ${maxWaves}</span></div>
+                            <div class="flex justify-between py-1"><span>累積總分:</span><span class="font-orbitron font-bold text-yellow-400">${score}</span></div>
+                        </div>
+
+                        <button onclick="restartGame()" class="w-full py-3 bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-400 text-white font-bold font-orbitron rounded-xl transition">
+                            重建防線戰鬥
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        function restartGame() {
+            // Reset state
+            gold = 350;
+            lives = 20;
+            score = 0;
+            wave = 0;
+            enemies = [];
+            towers = [];
+            projectiles = [];
+            particles = [];
+            nextWaveEnemiesConfig = [];
+            currentWaveActive = false;
+            selectedTowerInstance = null;
+            selectedTowerType = null;
+
+            document.getElementById('overlayScreen').classList.add('hidden');
+            selectShopItem(null);
+            updateLiveStats();
+            updateNextEnemyPreview();
+            createNotification("🔄 系統已重置，防禦終端準備就緒。");
+        }
+
+        window.onload = function() {
+            canvas = document.getElementById('gameCanvas');
+            ctx = canvas.getContext('2d');
+
+            // Initialize audio system
+            SoundEngine.init();
+
+            // Setup bindings & actions
+            initEvents();
+
+            // Set up initial dashboard metrics
+            updateLiveStats();
+
+            // Launch rendering loop
+            requestAnimationFrame(gameLoop);
+
+            // Pop up the User manual guide modal at start
+            document.getElementById('guideModal').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
